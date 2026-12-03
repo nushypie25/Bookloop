@@ -3,7 +3,7 @@ import 'verify_otp_page.dart';
 import 'api_config.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-
+import 'dart:async';
 class CreateAccountPage extends StatefulWidget {
 const CreateAccountPage({super.key});
 
@@ -20,6 +20,12 @@ final passwordController = TextEditingController();
 final confirmPasswordController = TextEditingController();
 
 bool isLoading = false;
+Timer? usernameDebounce;
+
+bool isCheckingUsername = false;
+bool? isUsernameAvailable;
+
+String usernameMessage = '';
 bool obscurePassword = true;
 bool obscureConfirmPassword = true;
 
@@ -27,6 +33,7 @@ final String baseUrl = ApiConfig.baseUrl;
 
 @override
 void dispose() {
+  usernameDebounce?.cancel();
 nameController.dispose();
 usernameController.dispose();
 emailController.dispose();
@@ -35,17 +42,100 @@ passwordController.dispose();
 confirmPasswordController.dispose();
 super.dispose();
 }
+void onUsernameChanged(String value) {
+  usernameDebounce?.cancel();
 
+  final username = value.trim().toLowerCase();
+
+  setState(() {
+    isUsernameAvailable = null;
+    usernameMessage = '';
+    isCheckingUsername = false;
+  });
+
+  if (username.isEmpty) return;
+
+  if (!RegExp(r'^[a-z0-9_]{3,30}$').hasMatch(username)) {
+    setState(() {
+      usernameMessage =
+          'Use 3-30 letters, numbers or underscore.';
+    });
+    return;
+  }
+
+  setState(() {
+    isCheckingUsername = true;
+    usernameMessage = 'Checking username...';
+  });
+
+  usernameDebounce = Timer(
+    const Duration(milliseconds: 500),
+    () {
+      checkUsername(username);
+    },
+  );
+}
+
+Future<void> checkUsername(String username) async {
+  try {
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/api/auth/check-username?username=${Uri.encodeComponent(username)}',
+      ),
+    ).timeout(const Duration(seconds: 10));
+
+    final data = jsonDecode(response.body);
+
+    if (!mounted || usernameController.text.trim().toLowerCase() != username) {
+      return;
+    }
+
+    setState(() {
+      isCheckingUsername = false;
+
+      if (response.statusCode == 200) {
+        isUsernameAvailable = data['available'] == true;
+        usernameMessage = data['message'];
+      } else {
+        isUsernameAvailable = false;
+        usernameMessage = data['message'] ?? 'Could not check username.';
+      }
+    });
+  } catch (error) {
+    if (!mounted) return;
+
+    setState(() {
+      isCheckingUsername = false;
+      isUsernameAvailable = null;
+      usernameMessage = 'Could not connect. Try again.';
+    });
+
+    debugPrint('Username checking error: $error');
+  }
+}
 Future<void> createAccount() async {
+  
 final name = nameController.text.trim();
 final email = emailController.text.trim();
 final phone = phoneController.text.trim();
 final password = passwordController.text;
 final confirmPassword = confirmPasswordController.text;
+final username = usernameController.text.trim().toLowerCase();
 
+if (username.isEmpty || isUsernameAvailable != true) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Please enter an available username.'),
+    ),
+  );
+  return;
+}
 
-if (name.isEmpty || email.isEmpty || password.isEmpty) {
-  showMessage('Please fill in your name, email and password.');
+if (name.isEmpty ||
+    email.isEmpty ||
+    phone.isEmpty ||
+    password.isEmpty) {
+  showMessage('Please fill in all required fields.');
   return;
 }
 
@@ -70,6 +160,7 @@ try {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'name': name,
+          'username': username,
           'email': email,
           'phone': phone,
           'password': password,
@@ -90,6 +181,7 @@ context,
 MaterialPageRoute(
 builder: (context) => VerifyOtpPage(
 email: emailController.text.trim(),
+phone: phoneController.text.trim(),
 ),
 ),
 );
@@ -155,11 +247,54 @@ const SizedBox(height: 25),
         ),
         const SizedBox(height: 15),
 
-        buildField(
-          controller: usernameController,
-          label: 'Username',
-          icon: Icons.alternate_email,
-        ),
+        TextField(
+  controller: usernameController,
+  keyboardType: TextInputType.text,
+  onChanged: onUsernameChanged,
+  decoration: InputDecoration(
+    labelText: 'Username',
+    prefixIcon: const Icon(Icons.alternate_email),
+
+    suffixIcon: isCheckingUsername
+        ? const Padding(
+            padding: EdgeInsets.all(12),
+            child: SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+              ),
+            ),
+          )
+        : isUsernameAvailable == true
+            ? const Icon(
+                Icons.check_circle,
+                color: Colors.green,
+              )
+            : isUsernameAvailable == false
+                ? const Icon(
+                    Icons.cancel,
+                    color: Colors.red,
+                  )
+                : null,
+
+    helperText: usernameMessage.isEmpty
+        ? '3-30 characters. Letters, numbers and _ only.'
+        : usernameMessage,
+
+    helperStyle: TextStyle(
+      color: isUsernameAvailable == true
+          ? Colors.green
+          : usernameMessage.isNotEmpty
+              ? Colors.red
+              : Colors.grey,
+    ),
+
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+  ),
+),
         const SizedBox(height: 15),
 
         buildField(

@@ -57,3 +57,10 @@ npm-debug.log*
 
 # Flutter generated files
 .flutter-plugins
+serviceAccountKey.json
+# BookLoop private files
+serviceAccountKey.json
+serviceAccountKey.json.json
+backend/bookloop_backup.sql
+backend/uploads/
+backend/bookloop_mysql_backup.tar.gz
