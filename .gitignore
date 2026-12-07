@@ -64,3 +64,12 @@ serviceAccountKey.json.json
 backend/bookloop_backup.sql
 backend/uploads/
 backend/bookloop_mysql_backup.tar.gz
+*.before-cloud.bak
+backend/bookloop_backup_*.sql
+backend/*.sql
+backend/uploads/
+*.before-cloud.bak
+backend/bookloop_backup_*.sql
+backend/*.sql
+backend/uploads/
+bookloop_backup_*.sql

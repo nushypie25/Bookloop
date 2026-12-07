@@ -942,7 +942,7 @@ app.post('/api/books', verifyToken, cloudinaryUpload.single('image'), async (req
     }
 
 });
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 // ---------------- BUY REQUEST API ----------------
 app.post('/api/buy-requests', verifyToken, (req, res) => {
     const buyerId = req.user.id;
