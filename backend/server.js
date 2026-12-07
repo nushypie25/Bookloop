@@ -10,7 +10,18 @@ const multer = require('multer');
 const { v2: cloudinary } = require('cloudinary');
  const express = require('express');
 const { initializeApp, cert } = require('firebase-admin/app');
-const serviceAccount = require('./serviceAccountKey.json');
+let serviceAccount;
+
+if (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
+    serviceAccount = JSON.parse(
+        Buffer.from(
+            process.env.FIREBASE_SERVICE_ACCOUNT_BASE64,
+            'base64'
+        ).toString('utf8')
+    );
+} else {
+    serviceAccount = require('./serviceAccountKey.json.json');
+}
 
 
 const db = require('./db');
