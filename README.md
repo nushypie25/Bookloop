@@ -143,8 +143,7 @@ flutter run
 
 The Entity Relationship Diagram illustrates the database entities, attributes, primary keys, foreign keys, and relationships used in the BookLoop system.
 
-![BookLoop Database ERD](docs/Bookloop ERD.jpeg)
-
+![BookLoop Database ERD](docs/Bookloop%20ERD.jpeg)
 ### Database
 
 BookLoop uses MySQL as its relational database.
