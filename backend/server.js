@@ -2224,7 +2224,7 @@ createNotification(
         ? 'Someone liked your review.'
         : 'Someone disliked your review.',
     Number(post_id)
-);korsi
+);
 
 
                                 return sendReactionCounts();

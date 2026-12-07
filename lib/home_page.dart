@@ -115,6 +115,8 @@ Future<void> fetchUnreadNotificationCount() async {
   int selectedIndex = 0;
 
   List<dynamic> books = [];
+  Map<int, String> bookRatings = {};
+
 
   int currentPage = 1;
   int booksPerPage = 5;
@@ -244,6 +246,7 @@ Future<void> _connectNotificationSocket() async {
     setState(() {
       books = fetchedBooks is List ? fetchedBooks : [];
     });
+    await fetchBookRatings(books);
 
     debugPrint('TOTAL BOOKS: ${books.length}');
     debugPrint('===================================');
@@ -257,6 +260,47 @@ Future<void> _connectNotificationSocket() async {
       });
     }
   }
+}
+Future<void> fetchBookRatings(List<dynamic> bookList) async {
+  final entries = await Future.wait(
+    bookList.map((book) async {
+      final int bookId = int.parse(book['id'].toString());
+
+      try {
+        final response = await http.get(
+          Uri.parse(
+            '${ApiConfig.baseUrl}/api/books/$bookId/rating',
+          ),
+        );
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+
+          if (data['success'] == true) {
+            final rating =
+                double.tryParse(
+                  data['average_rating'].toString(),
+                ) ?? 0.0;
+
+            return MapEntry(
+              bookId,
+              '★ ${rating.toStringAsFixed(1)}',
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Book rating error: $e');
+      }
+
+      return MapEntry(bookId, '★ 0.0');
+    }),
+  );
+
+  if (!mounted) return;
+
+  setState(() {
+    bookRatings = Map.fromEntries(entries);
+  });
 }
 
   void nextPage() {
@@ -1381,7 +1425,7 @@ const SizedBox(height: 15),
                           int.parse(book['id'].toString()),
                           book['title'] ?? 'No Title',
                           '৳${book['price'] ?? '0'}',
-                          '★ 4.5',
+                          bookRatings[int.parse(book['id'].toString())] ?? '★ 0.0',
                           book['author'] ?? 'Unknown Author',
                           book['category'] ?? 'Unknown Category',
                           book['description'] ?? '',
@@ -1502,7 +1546,7 @@ const SizedBox(height: 15),
                       int.parse(book['id'].toString()),
                       book['title'] ?? 'No Title',
                       '৳${book['price'] ?? '0'}',
-                      '★ 4.5',
+                      bookRatings[int.parse(book['id'].toString())] ?? '★ 0.0',
                       book['author'] ?? 'Unknown Author',
                       book['category'] ?? 'Unknown Category',
                       book['description'] ?? '',
